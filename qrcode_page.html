@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leitor de QR Code</title>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.0.0/dist/jsQR.min.js"></script>
+</head>
+<body>
+    <h1>Leitor de QR Code</h1>
+    <video id="video" width="400" height="300" autoplay></video>
+    <div id="result"></div>
+
+    <script>
+        const video = document.getElementById('video');
+        const resultDiv = document.getElementById('result');
+        let lastResult = ''; // Variável para armazenar o resultado anterior
+        
+        // Função para iniciar a câmera
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                video.setAttribute('playsinline', true);
+                video.play();
+                
+                // Aguarde até que o vídeo tenha metadados disponíveis (incluindo largura e altura)
+                await video.play();
+                startScanning();
+            } catch (error) {
+                console.error('Erro ao acessar a câmera: ', error);
+            }
+        }
+
+        // Inicie a câmera quando a página for carregada
+        window.addEventListener('load', startCamera);
+
+        // Função para ler QR codes da imagem da câmera
+        function startScanning() {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+            const code = jsQR(imageData.data, imageData.width, imageData.height);
+            
+            if (code) {
+                if (code.data !== lastResult) {
+                    // Exibir apenas se o resultado for diferente do anterior
+                    resultDiv.innerText = 'QR Code lido: ' + code.data;
+                    lastResult = code.data;
+                }
+            }
+
+            // Agende a próxima verificação de QR code
+            requestAnimationFrame(startScanning);
+        }
+    </script>
+</body>
+</html>
